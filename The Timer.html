@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Countdown Timer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0a0a0a;
+      color: white;
+      font-family: 'Space Grotesk', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container { width: 100%; max-width: 480px; text-align: center; }
+
+    h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.5rem, 8vw, 4rem);
+      letter-spacing: 6px;
+      background: linear-gradient(90deg, #f9a825, #ff6f00);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+    }
+
+    .subtitle { font-size: 12px; color: #555; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 40px; }
+
+    /* Timer Display */
+    .timer-display {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 40px;
+    }
+
+    .time-block {
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 16px;
+      padding: 20px 16px;
+      min-width: 90px;
+      position: relative;
+      transition: border-color 0.3s;
+    }
+
+    .time-block.active { border-color: #f9a825; box-shadow: 0 0 20px rgba(249,168,37,0.15); }
+
+    .time-value {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.5rem, 8vw, 4rem);
+      letter-spacing: 2px;
+      line-height: 1;
+      color: #f9a825;
+    }
+
+    .time-label { font-size: 10px; color: #555; letter-spacing: 2px; text-transform: uppercase; margin-top: 6px; }
+
+    .separator {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 3rem;
+      color: #333;
+      margin-bottom: 20px;
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      background: #111;
+      border-radius: 4px;
+      height: 4px;
+      margin-bottom: 36px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #f9a825, #ff6f00);
+      border-radius: 4px;
+      transition: width 1s linear;
+      width: 100%;
+    }
+
+    /* Input Section */
+    .input-section {
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .input-group { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+    .input-group input {
+      width: 72px;
+      background: #0a0a0a;
+      border: 1px solid #333;
+      border-radius: 10px;
+      padding: 10px;
+      color: white;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.4rem;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-group input:focus { border-color: #f9a825; }
+    .input-group label { font-size: 10px; color: #555; letter-spacing: 2px; text-transform: uppercase; }
+
+    /* Presets */
+    .presets { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+    .preset-btn {
+      background: #0a0a0a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 6px 14px;
+      color: #888;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .preset-btn:hover { border-color: #f9a825; color: #f9a825; }
+
+    /* Controls */
+    .controls { display: flex; gap: 10px; }
+
+    .btn {
+      flex: 1;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary { background: #f9a825; color: #000; }
+    .btn-primary:hover { background: #ff6f00; }
+    .btn-secondary { background: #1a1a1a; color: #888; border: 1px solid #333; }
+    .btn-secondary:hover { border-color: #555; color: white; }
+
+    /* Alarm */
+    .alarm {
+      display: none;
+      background: linear-gradient(135deg, rgba(249,168,37,0.15), rgba(255,111,0,0.15));
+      border: 1px solid #f9a825;
+      border-radius: 16px;
+      padding: 24px;
+      margin-top: 16px;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 20px rgba(249,168,37,0.2); }
+      50% { box-shadow: 0 0 40px rgba(249,168,37,0.5); }
+    }
+
+    .alarm-emoji { font-size: 48px; margin-bottom: 8px; }
+    .alarm-text { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: 3px; color: #f9a825; }
+
+    @media (max-width: 400px) {
+      .time-block { min-width: 70px; padding: 16px 10px; }
+      .separator { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>TIMER</h1>
+  <div class="subtitle">Countdown Timer</div>
+
+  <div class="timer-display">
+    <div class="time-block" id="block-h">
+      <div class="time-value" id="display-h">00</div>
+      <div class="time-label">Hours</div>
+    </div>
+    <div class="separator">:</div>
+    <div class="time-block" id="block-m">
+      <div class="time-value" id="display-m">00</div>
+      <div class="time-label">Minutes</div>
+    </div>
+    <div class="separator">:</div>
+    <div class="time-block" id="block-s">
+      <div class="time-value" id="display-s">00</div>
+      <div class="time-label">Seconds</div>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar" id="progress-bar"></div>
+  </div>
+
+  <div class="input-section">
+    <div class="input-row">
+      <div class="input-group">
+        <input type="number" id="input-h" min="0" max="99" value="0" placeholder="00"/>
+        <label>Hours</label>
+      </div>
+      <div class="input-group">
+        <input type="number" id="input-m" min="0" max="59" value="0" placeholder="00"/>
+        <label>Minutes</label>
+      </div>
+      <div class="input-group">
+        <input type="number" id="input-s" min="0" max="59" value="0" placeholder="00"/>
+        <label>Seconds</label>
+      </div>
+    </div>
+
+    <div class="presets">
+      <button class="preset-btn" onclick="setPreset(0,1,0)">1 min</button>
+      <button class="preset-btn" onclick="setPreset(0,5,0)">5 min</button>
+      <button class="preset-btn" onclick="setPreset(0,10,0)">10 min</button>
+      <button class="preset-btn" onclick="setPreset(0,25,0)">25 min</button>
+      <button class="preset-btn" onclick="setPreset(1,0,0)">1 hour</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="start-btn" onclick="startStop()">▶ START</button>
+    <button class="btn btn-secondary" onclick="reset()">↺ RESET</button>
+  </div>
+
+  <div class="alarm" id="alarm">
+    <div class="alarm-emoji">⏰</div>
+    <div class="alarm-text">Time's Up!</div>
+  </div>
+</div>
+
+<script>
+  let totalSeconds = 0;
+  let remainingSeconds = 0;
+  let interval = null;
+  let running = false;
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function updateDisplay(seconds) {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = seconds % 60;
+    document.getElementById('display-h').textContent = pad(h);
+    document.getElementById('display-m').textContent = pad(m);
+    document.getElementById('display-s').textContent = pad(s);
+
+    ['h','m','s'].forEach(u => {
+      document.getElementById(`block-${u}`).classList.remove('active');
+    });
+    if (h > 0) document.getElementById('block-h').classList.add('active');
+    else if (m > 0) document.getElementById('block-m').classList.add('active');
+    else if (s > 0) document.getElementById('block-s').classList.add('active');
+  }
+
+  function updateProgress() {
+    const pct = totalSeconds > 0 ? (remainingSeconds / totalSeconds) * 100 : 100;
+    document.getElementById('progress-bar').style.width = pct + '%';
+  }
+
+  function setPreset(h, m, s) {
+    document.getElementById('input-h').value = h;
+    document.getElementById('input-m').value = m;
+    document.getElementById('input-s').value = s;
+    if (!running) {
+      const total = h * 3600 + m * 60 + s;
+      updateDisplay(total);
+      document.getElementById('progress-bar').style.width = '100%';
+    }
+  }
+
+  function startStop() {
+    if (running) {
+      clearInterval(interval);
+      running = false;
+      document.getElementById('start-btn').textContent = '▶ RESUME';
+      return;
+    }
+
+    if (remainingSeconds === 0) {
+      const h = parseInt(document.getElementById('input-h').value) || 0;
+      const m = parseInt(document.getElementById('input-m').value) || 0;
+      const s = parseInt(document.getElementById('input-s').value) || 0;
+      totalSeconds = h * 3600 + m * 60 + s;
+      remainingSeconds = totalSeconds;
+    }
+
+    if (remainingSeconds <= 0) return;
+
+    document.getElementById('alarm').style.display = 'none';
+    running = true;
+    document.getElementById('start-btn').textContent = '⏸ PAUSE';
+
+    interval = setInterval(() => {
+      remainingSeconds--;
+      updateDisplay(remainingSeconds);
+      updateProgress();
+
+      if (remainingSeconds <= 0) {
+        clearInterval(interval);
+        running = false;
+        document.getElementById('start-btn').textContent = '▶ START';
+        document.getElementById('alarm').style.display = 'block';
+        try { new Audio('https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3').play(); } catch(e) {}
+      }
+    }, 1000);
+  }
+
+  function reset() {
+    clearInterval(interval);
+    running = false;
+    remainingSeconds = 0;
+    totalSeconds = 0;
+    updateDisplay(0);
+    document.getElementById('progress-bar').style.width = '100%';
+    document.getElementById('start-btn').textContent = '▶ START';
+    document.getElementById('alarm').style.display = 'none';
+  }
+</script>
+</body>
+</html>
